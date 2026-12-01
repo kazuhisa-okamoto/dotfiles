@@ -9,6 +9,7 @@ local wezterm = require("wezterm")
 local mux = wezterm.mux
 local act = wezterm.action
 local workspace_session = require("workspace_session")
+local notice = require("notice")
 
 local M = {}
 
@@ -212,7 +213,7 @@ function M.selector_action()
   return wezterm.action_callback(function(window, pane)
     local items = collect()
     if #items == 0 then
-      window:toast_notification("WezTerm", "Claude Code は動いていません", nil, 3000)
+      notice.info(window, "Claude Code は動いていません")
       return
     end
     local choices = {}

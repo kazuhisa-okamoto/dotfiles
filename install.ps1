@@ -138,6 +138,10 @@ $links = @(
         target = "$homedir\.config\wezterm\tab_bar.lua"
     },
     @{
+        source = "wezterm\notice.lua"
+        target = "$homedir\.config\wezterm\notice.lua"
+    },
+    @{
         source = "wezterm\claude_session_hook.ps1"
         target = "$homedir\.config\wezterm\claude_session_hook.ps1"
     },

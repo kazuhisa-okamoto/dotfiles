@@ -17,6 +17,7 @@
 --   claude: wezterm/claude_session_hook.ps1 (Claude Code の SessionStart / SessionEnd hook)
 -- pane_id は起動のたびに 0 から振り直されるので、目印ファイルは起動時に消す
 local wezterm = require("wezterm")
+local notice = require("notice")
 local mux = wezterm.mux
 
 local M = {}
@@ -325,15 +326,15 @@ end
 function M.save_action()
   return wezterm.action_callback(function(window, pane)
     if is_secondary() then
-      window:toast_notification("WezTerm", "ほかの WezTerm が動いているあいだに起動したので、この WezTerm では保存しません", nil, 5000)
+      notice.error(window, "ほかの WezTerm が動いているあいだに起動したので、この WezTerm では保存しません")
       return
     end
     if M.save(true) then
       -- 手動で保存したら、それ以降は自動保存も有効にする
       wezterm.GLOBAL.workspace_session_autosave = true
-      window:toast_notification("WezTerm", "workspace を保存しました", nil, 3000)
+      notice.info(window, "workspace を保存しました")
     else
-      window:toast_notification("WezTerm", "workspace を保存できませんでした (Debug Overlay を参照)", nil, 5000)
+      notice.error(window, "workspace を保存できませんでした (Debug Overlay を参照)")
     end
   end)
 end
@@ -548,12 +549,8 @@ end
 ----------------------------------------------------
 -- ブックマークの操作
 ----------------------------------------------------
-local function toast(window, message, ms)
-  window:toast_notification("WezTerm", message, nil, ms or 3000)
-end
-
-local function secondary_toast(window)
-  toast(window, "ほかの WezTerm が動いているあいだに起動したので、この WezTerm ではブックマークを使えません", 5000)
+local function secondary_notice(window)
+  notice.error(window, "ほかの WezTerm が動いているあいだに起動したので、この WezTerm ではブックマークを使えません")
 end
 
 -- 今の状態で name のブックマークを登録 / 上書きする
@@ -587,7 +584,7 @@ function M.switch_to(window, pane, name)
       local ok, err = pcall(restore_windows, windows)
       if not ok then
         wezterm.log_error("workspace_session: " .. name .. " を開けない: " .. tostring(err))
-        toast(window, name .. " を開けませんでした (Debug Overlay を参照)", 5000)
+        notice.error(window, name .. " を開けませんでした (Debug Overlay を参照)")
       end
     end
   end
@@ -597,14 +594,14 @@ end
 function M.bookmark_action()
   return wezterm.action_callback(function(window, pane)
     if is_secondary() then
-      return secondary_toast(window)
+      return secondary_notice(window)
     end
     local name = window:active_workspace()
     local ok, updated = bookmark_workspace(name)
     if ok then
-      toast(window, string.format("%s を%s", name, updated and "ブックマークし直しました" or "ブックマークしました"))
+      notice.info(window, string.format("%s を%s", name, updated and "ブックマークし直しました" or "ブックマークしました"))
     else
-      toast(window, name .. " をブックマークできませんでした (Debug Overlay を参照)", 5000)
+      notice.error(window, name .. " をブックマークできませんでした (Debug Overlay を参照)")
     end
   end)
 end
@@ -649,7 +646,7 @@ local function delete_selector(window, pane, list)
         if i then
           table.remove(current, i)
           write_bookmarks(current)
-          toast(win, name .. " のブックマークを削除しました")
+          notice.info(win, name .. " のブックマークを削除しました")
         end
       end),
     }),
@@ -661,11 +658,11 @@ end
 function M.bookmarks_action()
   return wezterm.action_callback(function(window, pane)
     if is_secondary() then
-      return secondary_toast(window)
+      return secondary_notice(window)
     end
     local list = read_bookmarks()
     if #list == 0 then
-      return toast(window, "ブックマークはまだありません (leader + B で今の workspace を登録)")
+      return notice.info(window, "ブックマークはまだありません (leader + B で今の workspace を登録)")
     end
     local choices = {}
     for _, bookmark in ipairs(list) do
@@ -709,7 +706,7 @@ end
 
 local function close_workspace(window, pane, name)
   if not bookmark_workspace(name) then
-    return toast(window, name .. " をブックマークできなかったので閉じません (Debug Overlay を参照)", 5000)
+    return notice.error(window, name .. " をブックマークできなかったので閉じません (Debug Overlay を参照)")
   end
   local pane_ids = {}
   for _, mux_window in ipairs(mux.all_windows()) do
@@ -743,13 +740,13 @@ local function close_workspace(window, pane, name)
       M.save(true)
     end)
   end)
-  toast(window, name .. " をブックマークして閉じました (leader + b で開き直せます)")
+  notice.info(window, name .. " をブックマークして閉じました (leader + b で開き直せます)")
 end
 
 function M.close_workspace_action()
   return wezterm.action_callback(function(window, pane)
     if is_secondary() then
-      return secondary_toast(window)
+      return secondary_notice(window)
     end
     local name = window:active_workspace()
     window:perform_action(

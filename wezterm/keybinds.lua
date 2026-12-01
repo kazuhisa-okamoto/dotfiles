@@ -1,6 +1,7 @@
 local wezterm = require("wezterm")
 local act = wezterm.action
 local claude_status = require("claude_status")
+local notice = require("notice")
 local tab_bar = require("tab_bar")
 
 -- キーテーブル (モード) ごとの表示名と背景色 (Tokyo Night の配色)
@@ -14,10 +15,28 @@ local key_table_labels = {
 -- 右端の workspace 名の札の色
 local WORKSPACE_BG = "#bb9af7"
 local WORKSPACE_FG = "#1a1b26"
+-- キー操作の結果の知らせ (notice.lua) の札の色
+local NOTICE_INFO_BG = "#9ece6a"
+local NOTICE_ERROR_BG = "#f7768e"
+local NOTICE_FG = "#1a1b26"
 
--- Show which key table is active, the Claude Code states and the workspace name in the status area
+-- Show the notice, which key table is active, the Claude Code states and the workspace name in the status area
 local function right_status_cells(window, pane, compact)
   local cells = {}
+  local current_notice = notice.current(window)
+  if current_notice then
+    claude_status.add_segment(
+      cells,
+      current_notice.error and NOTICE_ERROR_BG or NOTICE_INFO_BG,
+      NOTICE_FG,
+      string.format(
+        "%s %s",
+        current_notice.error and wezterm.nerdfonts.cod_error or wezterm.nerdfonts.cod_info,
+        current_notice.text
+      )
+    )
+    table.insert(cells, { Text = " " })
+  end
   local name = window:active_key_table()
   if name then
     local label = key_table_labels[name] or { text = name:upper(), color = "#bb9af7" }
