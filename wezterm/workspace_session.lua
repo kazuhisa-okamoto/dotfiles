@@ -9,7 +9,9 @@
 --   leader + B: 今の workspace を登録 (登録済みなら上書き)
 --   leader + b: 一覧から開く (開いていればそこへ切り替える) / 一覧から削除
 --   leader + W: 今の workspace を登録してから閉じる (メモリを空ける)
---   登録済みの workspace が開いているあいだは、自動保存のたびにブックマークの中身も更新する
+--   ブックマークの中身が変わるのは leader + B と leader + W のときだけ
+--   (自動保存・leader + S・leader + q は state.json だけを書く)
+-- leader + X: 今の workspace をブックマークに触らずに閉じる
 --
 -- nvim と claude は、自分がどの pane で動いているかを環境変数 WEZTERM_PANE から知り、
 -- panes/<pane_id>.nvim.json・panes/<pane_id>.claude.json という目印ファイルを書く。
@@ -283,21 +285,7 @@ local function is_open(name)
   return false
 end
 
--- 開いている登録済みの workspace のブックマークを、今の状態で更新する。
--- 閉じている最中の workspace (pane が少しずつ消えていく) は更新しない
-local function update_open_bookmarks(state)
-  local list = read_bookmarks()
-  for _, bookmark in ipairs(list) do
-    if bookmark.name ~= wezterm.GLOBAL.workspace_session_closing then
-      local windows = workspace_windows(state, bookmark.name)
-      if #windows > 0 then
-        bookmark.windows = windows
-      end
-    end
-  end
-  write_bookmarks(list)
-end
-
+-- すべての workspace を state.json に保存する。ブックマークは変えない。
 -- force が false なら、前回保存したときから変わっていなければ書かない
 function M.save(force)
   -- 2 つ目の WezTerm の画面で、1 つ目が保存した内容を上書きしない
@@ -308,9 +296,6 @@ function M.save(force)
   -- 終了処理の途中などで window が無いときに、保存済みの内容を空で上書きしない
   if #state.windows == 0 then
     return false
-  end
-  if file_exists(bookmarks_file) then
-    update_open_bookmarks(state)
   end
   local json = wezterm.json_encode(state)
   if not force and json == wezterm.GLOBAL.workspace_session_last_json then
@@ -689,7 +674,8 @@ function M.bookmarks_action()
 end
 
 -- name を閉じたあとに切り替える先。ほかに開いている workspace が無ければ、
--- 登録していない名前で新しく作る (登録済みの名前で作ると、自動保存でブックマークが上書きされる)
+-- 登録していない名前で新しく作る (登録済みの名前で作ると、ブックマークの中身ではなく空の workspace が
+-- その名前で開いてしまい、一覧でも開いている扱いになる)
 local function fallback_workspace(name)
   for _, open_name in ipairs(mux.get_workspace_names()) do
     if open_name ~= name then
@@ -705,8 +691,9 @@ local function fallback_workspace(name)
   return candidate
 end
 
-local function close_workspace(window, pane, name)
-  if not bookmark_workspace(name) then
+-- name の workspace を閉じる。bookmark が true なら、先にブックマークに登録 (上書き) する
+local function close_workspace(window, pane, name, bookmark)
+  if bookmark and not bookmark_workspace(name) then
     return notice.error(window, name .. " をブックマークできなかったので閉じません (Debug Overlay を参照)")
   end
   local pane_ids = {}
@@ -719,7 +706,6 @@ local function close_workspace(window, pane, name)
       end
     end
   end
-  wezterm.GLOBAL.workspace_session_closing = name
   -- 表示中の workspace の pane を消すと GUI の window ごと閉じてしまうので、先に切り替える
   if window:active_workspace() == name then
     window:perform_action(wezterm.action.SwitchToWorkspace({ name = fallback_workspace(name) }), pane)
@@ -737,14 +723,18 @@ local function close_workspace(window, pane, name)
     end
     -- pane が消え終わってから、state.json からもこの workspace を消す
     wezterm.time.call_after(2, function()
-      wezterm.GLOBAL.workspace_session_closing = nil
       M.save(true)
     end)
   end)
-  notice.info(window, name .. " をブックマークして閉じました (leader + b で開き直せます)")
+  if bookmark then
+    notice.info(window, name .. " をブックマークして閉じました (leader + b で開き直せます)")
+  else
+    notice.info(window, name .. " を閉じました")
+  end
 end
 
-function M.close_workspace_action()
+-- 今の workspace を閉じる (確認してから)。bookmark が true なら、先にブックマークに登録 (上書き) する
+function M.close_workspace_action(bookmark)
   return wezterm.action_callback(function(window, pane)
     if is_secondary() then
       return secondary_notice(window)
@@ -752,17 +742,19 @@ function M.close_workspace_action()
     local name = window:active_workspace()
     window:perform_action(
       wezterm.action.InputSelector({
-        title = name .. " をブックマークして閉じる",
+        title = bookmark and (name .. " をブックマークして閉じる") or (name .. " を閉じる (ブックマークは変えない)"),
         choices = {
           {
             id = "close",
-            label = "閉じる (nvim の保存していない変更は、開き直したときにスワップファイルから復元する)",
+            label = bookmark
+                and "閉じる (nvim の保存していない変更は、開き直したときにスワップファイルから復元する)"
+              or "閉じる (nvim の保存していない変更は失われる。スワップファイルは残る)",
           },
           { id = "cancel", label = "やめる" },
         },
         action = wezterm.action_callback(function(win, p, id)
           if id == "close" then
-            close_workspace(win, p, name)
+            close_workspace(win, p, name, bookmark)
           end
         end),
       }),
