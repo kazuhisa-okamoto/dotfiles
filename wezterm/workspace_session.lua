@@ -618,7 +618,8 @@ local function bookmark_label(bookmark)
   end
   return string.format(
     "%s %s  (%d tabs)  %s",
-    is_open(bookmark.name) and wezterm.nerdfonts.cod_circle_filled or wezterm.nerdfonts.cod_circle_outline,
+    -- 白抜きの丸は cod_circle (cod_circle_outline は WezTerm のアイコン表に無く nil になる)
+    is_open(bookmark.name) and wezterm.nerdfonts.cod_circle_filled or wezterm.nerdfonts.cod_circle,
     bookmark.name,
     tabs,
     cwd or ""
