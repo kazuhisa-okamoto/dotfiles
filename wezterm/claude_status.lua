@@ -5,6 +5,7 @@
 --
 -- 状態は wezterm/claude_session_hook.ps1 (Claude Code の hook) が panes/<pane_id>.status.json に書く。
 -- 会話の session_id は panes/<pane_id>.claude.json にある (workspace_session.lua と共用)
+-- Remote Control が有効かは、Claude Code 自身が書く ~/.claude/sessions/<pid>.json から読む (一覧だけ)
 local wezterm = require("wezterm")
 local mux = wezterm.mux
 local act = wezterm.action
@@ -64,6 +65,7 @@ local function collect()
         workspace = mux_window:get_workspace(),
         tab_index = tab_index(mux_window, tab),
         title = pane:get_title(),
+        session_id = claude.session_id,
         folder = claude.cwd and claude.cwd:match("[^\\/]+$") or "",
         state = state,
         event_at = event_at,
@@ -94,6 +96,25 @@ local function elapsed(event_at)
     return seconds // 60 .. "分前"
   end
   return seconds // 3600 .. "時間前"
+end
+
+-- Remote Control が有効なセッションの session_id の集合を返す。
+-- Claude Code は動いているセッションごとに ~/.claude/sessions/<pid>.json を書き、
+-- Remote Control が有効なあいだは claude.ai 側のセッション ID を bridgeSessionId に入れている
+-- (説明書きのない内部のファイル。Claude Code 2.1.334 で確かめた)
+local REMOTE_GLYPH = nf.md_cellphone_link
+local function remote_sessions()
+  local dir = (os.getenv("CLAUDE_CONFIG_DIR") or (wezterm.home_dir .. "\\.claude")) .. "\\sessions"
+  local remote = {}
+  for _, path in ipairs(workspace_session.list_dir(dir)) do
+    if path:match("%.json$") then
+      local session = workspace_session.read_json(path)
+      if type(session) == "table" and session.sessionId and session.bridgeSessionId then
+        remote[session.sessionId] = true
+      end
+    end
+  end
+  return remote
 end
 
 ----------------------------------------------------
@@ -182,12 +203,14 @@ end
 ----------------------------------------------------
 -- 一覧
 ----------------------------------------------------
-local function choice_label(item)
+local function choice_label(item, remote)
   local state = states[item.state]
   return wezterm.format({
     { Foreground = { Color = state.color } },
     { Text = state.icon .. " " .. wezterm.pad_right(state.label, 8) },
     "ResetAttributes",
+    -- Remote Control が有効なセッションに印を付ける。ないときは同じ幅の空白で列をそろえる
+    { Text = "  " .. (remote[item.session_id] and REMOTE_GLYPH or " ") },
     { Text = "  " .. wezterm.pad_right(item.workspace, 16) },
     { Text = "  tab " .. item.tab_index },
     { Text = "  " .. wezterm.pad_right(item.folder, 16) },
@@ -216,13 +239,14 @@ function M.selector_action()
       notice.info(window, "Claude Code は動いていません")
       return
     end
+    local remote = remote_sessions()
     local choices = {}
     for _, item in ipairs(items) do
-      table.insert(choices, { id = tostring(item.pane_id), label = choice_label(item) })
+      table.insert(choices, { id = tostring(item.pane_id), label = choice_label(item, remote) })
     end
     window:perform_action(
       act.InputSelector({
-        title = "Claude Code",
+        title = "Claude Code  (" .. REMOTE_GLYPH .. " = Remote Control)",
         choices = choices,
         action = wezterm.action_callback(function(win, p, id)
           if id then
