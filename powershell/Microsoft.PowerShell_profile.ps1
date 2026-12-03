@@ -1,6 +1,6 @@
 
 # Path
-# user_path.ps1に$notedir, $mydirsを定義
+# user_path.ps1に$notedir, $mydirs, $myrepos (fcdg がリポジトリを探す場所. 省略可) を定義
 # $profile_dir はリポジトリの powershell フォルダー。$PROFILE はこのファイルへのシンボリックリンクか、
 # (install.ps1 を管理者権限・開発者モードなしで実行したときは) このファイルを読み込むだけのファイル
 $profile_target = (Get-Item $PROFILE).Target
@@ -9,7 +9,8 @@ if ($profile_target) {
 } else {
     $profile_dir = $PSScriptRoot
 }
-# user_path.ps1 を読んで $mydirs をフルパスにし、重なりを除く (bin\pick-dir.ps1 と共通)
+# user_path.ps1 を読んで $mydirs と $myrepos をフルパスにし、重なりを除く (bin\pick-dir.ps1 と共通)
+# $myrepos が無ければ $mydirs, それも無ければ ghq のルート (詳しくは mydirs.ps1)
 . (Join-Path $profile_dir "mydirs.ps1")
 
 # Use emacs keybinding in commandline

@@ -3,10 +3,12 @@
     Choose a folder with fzf and print its full path.
 
 .DESCRIPTION
-    Lists the folders under the given path, or under $mydirs from
-    powershell\user_path.ps1 when no path is given, and lets you choose one
-    with fzf. With -Git, lists only folders that contain ".git" (repository
-    roots). Prints nothing when nothing is chosen.
+    Lists the folders under the given path, or under $mydirs when no path is
+    given, and lets you choose one with fzf. With -Git, lists only folders
+    that contain ".git" (repository roots), under $myrepos when no path is
+    given. Prints nothing when nothing is chosen. $mydirs and $myrepos come
+    from powershell\user_path.ps1 through powershell\mydirs.ps1, which also
+    says what they fall back to.
 
     With -List, only prints the folders it would offer, without fzf. The yazi
     plugin yazi\plugins\fcd.yazi starts fzf itself and has fzf run
@@ -45,7 +47,7 @@ else {
     $real = if ($self.LinkType) { @($self.Target)[0] } else { $self.FullName }
     $reporoot = Split-Path -Parent (Split-Path -Parent $real)
     . (Join-Path $reporoot "powershell\mydirs.ps1")
-    $roots = $mydirs
+    $roots = if ($Git) { $myrepos } else { $mydirs }
 }
 
 # 候補の一覧. fd の出力をパイプで直接 fzf に渡す (fd が走っている途中から fzf を動かせる)

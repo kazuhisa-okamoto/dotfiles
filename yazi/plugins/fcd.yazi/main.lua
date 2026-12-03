@@ -1,6 +1,7 @@
 --- fcd / fcdg of the PowerShell profile, inside yazi.
---- Lets you choose a folder under $mydirs with fzf (the list comes from
---- bin\pick-dir.ps1 -List) and cd's to the chosen folder.
+--- Lets you choose a folder under $mydirs, or a repository under $myrepos,
+--- with fzf (the list comes from bin\pick-dir.ps1 -List) and cd's to the
+--- chosen folder.
 ---   plugin fcd        -- like fcd: any folder
 ---   plugin fcd git    -- like fcdg: git repository roots only
 local M = {}
@@ -14,7 +15,7 @@ function M:entry(job)
 	local cwd = get_cwd()
 
 	-- fzf を先に立ち上げ, 候補の一覧は fzf に作らせる (FZF_DEFAULT_COMMAND).
-	-- pwsh の起動と $mydirs の読み込みには 0.4 秒ほどかかるので, それを待ってから fzf を出すと,
+	-- pwsh の起動と $mydirs / $myrepos の読み込みには 0.4 秒ほどかかるので, それを待ってから fzf を出すと,
 	-- yazi の画面を隠してから fzf が出るまでのあいだ元のターミナルの画面が見えてしまう
 	local list = "pwsh -NoLogo -NoProfile -Command pick-dir.ps1 -List"
 	local header = "Move to Directory"

@@ -122,7 +122,7 @@ on = [ "9" ]
 run = "plugin relative-motions 9"
 desc = "Move in relative steps"
 
-# fcd.yazi: PowerShell の fcd / fcdg と同じ候補 ($mydirs の下) から fzf で選んで移動 (bin/pick-dir.ps1)
+# fcd.yazi: PowerShell の fcd / fcdg と同じ候補 (fcd は $mydirs, fcdg は $myrepos の下) から fzf で選んで移動 (bin/pick-dir.ps1)
 [[mgr.prepend_keymap]]
 on = [ "g", "f" ]
 run = "plugin fcd"
@@ -131,7 +131,7 @@ desc = "Jump to a folder under $mydirs via fzf (fcd)"
 [[mgr.prepend_keymap]]
 on = [ "g", "r" ]
 run = "plugin fcd git"
-desc = "Jump to a git repository under $mydirs via fzf (fcdg)"
+desc = "Jump to a git repository under $myrepos via fzf (fcdg)"
 
 # 既定で g f にある "follow" (シンボリックリンクの先へ移動) は g s に移す (s は symlink の s)
 [[mgr.prepend_keymap]]

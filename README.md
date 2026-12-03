@@ -91,7 +91,14 @@ code --list-extensions > vscode\extensions.txt
 
 `install.ps1` runs `ya pkg install` after linking `yazi/package.toml`, which installs the plugins listed there. Edits made directly to an installed plugin are discarded. It then replaces `ya.mgr_emit`, which yazi 26.9.1 removed, with `ya.emit` in the plugins that still call it. After a `git pull` that changes `yazi/package.toml`, or after updating yazi, run `install.ps1` again.
 
-`yazi/plugins/fcd.yazi` is this repository's own plugin; `install.ps1` links it into `%APPDATA%\yazi\config\plugins`. It brings the PowerShell profile's `fcd` / `fcdg` into yazi: `g` `f` chooses any folder under `$mydirs` with fzf and `g` `r` chooses a git repository root there, then yazi moves to it. yazi's default `g` `f` (`follow`, go to where the hovered symlink points) moves to `g` `s`. Both the plugin and the profile functions use `bin\pick-dir.ps1`, which reads `$mydirs` through `powershell\mydirs.ps1`.
+`yazi/plugins/fcd.yazi` is this repository's own plugin; `install.ps1` links it into `%APPDATA%\yazi\config\plugins`. It brings the PowerShell profile's `fcd` / `fcdg` into yazi: `g` `f` chooses any folder under `$mydirs` with fzf and `g` `r` chooses a git repository root under `$myrepos`, then yazi moves to it. yazi's default `g` `f` (`follow`, go to where the hovered symlink points) moves to `g` `s`. Both the plugin and the profile functions use `bin\pick-dir.ps1`, which reads `$mydirs` and `$myrepos` through `powershell\mydirs.ps1`.
+
+`powershell\user_path.ps1` (not in git) sets these folders:
+
+| Variable | Used by | When `user_path.ps1` does not set it |
+|---|---|---|
+| `$mydirs` | `fcd`, `fvi`, `fcode`, yazi `g` `f` | The current folder |
+| `$myrepos` | `fcdg`, yazi `g` `r` | `$mydirs`; if that is not set either, the ghq roots (`ghq root --all`); without ghq, the current folder |
 
 ## Package lists
 
