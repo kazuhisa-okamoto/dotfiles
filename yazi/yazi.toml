@@ -37,5 +37,7 @@ rules = [
     { url = "*/", use = [ "open_nvim", "open_nvim_new_tab", "open_vscode", "open_vs", "open_tablacus" ] },
     # Office / PDF / 画像などは既定アプリを優先 (rules は上から順に最初にマッチしたものが使われる)
     { url = "*.{ppt,pptx,doc,docx,xls,xlsx,xlsm,pdf,png,jpg,jpeg}", use = [ "open_system", "open_nvim" ] },
+    # 書庫は Enter でその場に解凍する (yazi 組み込みの extract. 中で 7-Zip を使う)
+    { url = "*.{zip,7z,rar,tar,gz,tgz,xz,zst,bz2}", use = [ "extract", "open_system" ] },
     { url = "*", use = [ "open_nvim", "open_nvim_new_tab", "open_vscode", "open_vs", "open_system" ] }
 ]
