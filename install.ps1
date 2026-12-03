@@ -170,6 +170,12 @@ $links = @(
         target = "$homedir\AppData\Roaming\yazi\config"
     }
     @{
+        # A plugin of this repository. Plugins installed with `ya pkg` stay
+        # real folders next to it.
+        source = "yazi\plugins\fcd.yazi"
+        target = "$homedir\AppData\Roaming\yazi\config\plugins\fcd.yazi"
+    }
+    @{
         source = "bin\code-root.ps1"
         target = "$homedir\.local\bin\code-root.ps1"
     }
@@ -184,6 +190,10 @@ $links = @(
     @{
         source = "bin\vs.cmd"
         target = "$homedir\.local\bin\vs.cmd"
+    }
+    @{
+        source = "bin\pick-dir.ps1"
+        target = "$homedir\.local\bin\pick-dir.ps1"
     }
 )
 

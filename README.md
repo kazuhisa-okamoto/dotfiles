@@ -68,7 +68,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -NoSymlink
 
 Notes:
 
-- Files an app writes into a junction folder end up in the repository folder. `.gitignore` excludes the known ones (`nvim/lazy-lock.json`, the yazi `plugins`, `flavors` and `bookmark`). When the old folder is backed up, `lazy-lock.json` and the yazi `bookmark` are copied over into the repository folder.
+- Files an app writes into a junction folder end up in the repository folder. `.gitignore` excludes the known ones (`nvim/lazy-lock.json`, the yazi `plugins` other than the repository's own `fcd.yazi`, `flavors` and `bookmark`). When the old folder is backed up, `lazy-lock.json` and the yazi `bookmark` are copied over into the repository folder.
 - Hard links need the repository and the VS Code settings on the same drive.
 - git replaces a file when it changes it, which cuts a hard link. Run `install.ps1` again after a `git pull` that changes `vscode\`. If the VS Code side differs from the repository by then, it is backed up first.
 - Running `install.ps1` later without `-NoSymlink` (with administrator rights or Developer Mode) removes the junctions and creates the symbolic links instead.
@@ -90,6 +90,8 @@ code --list-extensions > vscode\extensions.txt
 ## Yazi plugins
 
 `install.ps1` runs `ya pkg install` after linking `yazi/package.toml`, which installs the plugins listed there. Edits made directly to an installed plugin are discarded. It then replaces `ya.mgr_emit`, which yazi 26.9.1 removed, with `ya.emit` in the plugins that still call it. After a `git pull` that changes `yazi/package.toml`, or after updating yazi, run `install.ps1` again.
+
+`yazi/plugins/fcd.yazi` is this repository's own plugin; `install.ps1` links it into `%APPDATA%\yazi\config\plugins`. It brings the PowerShell profile's `fcd` / `fcdg` into yazi: `g` `f` chooses any folder under `$mydirs` with fzf and `g` `r` chooses a git repository root there, then yazi moves to it. yazi's default `g` `f` (`follow`, go to where the hovered symlink points) moves to `g` `s`. Both the plugin and the profile functions use `bin\pick-dir.ps1`, which reads `$mydirs` through `powershell\mydirs.ps1`.
 
 ## Package lists
 

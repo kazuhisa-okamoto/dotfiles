@@ -9,46 +9,8 @@ if ($profile_target) {
 } else {
     $profile_dir = $PSScriptRoot
 }
-$user_path_file = Join-Path $profile_dir "user_path.ps1"
-$mydirs = @(".")
-if (Test-Path $user_path_file) {
-    . $user_path_file
-}
-
-function Get-TopLevelPaths($paths) {
-    # フルパスに正規化 + 重複除去
-    $normalized = $paths |
-        ForEach-Object {
-            try {
-                (Resolve-Path $_).Path.TrimEnd('\')
-            } catch {
-                $null
-            }
-        } |
-        Where-Object { $_ } |
-        Sort-Object -Unique
-
-    $result = @()
-
-    foreach ($path in $normalized) {
-
-        $isChild = $false
-
-        foreach ($parent in $result) {
-            if ($path.StartsWith($parent + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
-                $isChild = $true
-                break
-            }
-        }
-
-        if (-not $isChild) {
-            $result += $path
-        }
-    }
-
-    return $result
-}
-$mydirs = Get-TopLevelPaths $mydirs
+# user_path.ps1 を読んで $mydirs をフルパスにし、重なりを除く (bin\pick-dir.ps1 と共通)
+. (Join-Path $profile_dir "mydirs.ps1")
 
 # Use emacs keybinding in commandline
 Import-Module PSReadLine
@@ -389,20 +351,12 @@ function fhis {
     }
 }
 
-# 選択ディレクトリへ移動
+# 選択ディレクトリへ移動 (選ぶ部分は bin\pick-dir.ps1. yazi の fcd.yazi も同じものを使う)
 function fcd {
     param(
         [Parameter(Position=0)][string]$Path
     )
-
-    $roots = Resolve-PathArg $mydirs $Path
-
-    # fd の出力をパイプで直接 fzf に渡す(fdが走っている途中からfzfを動かせる)
-    $selected = & {
-        $roots
-        fd . $roots --type d --hidden --absolute-path $fdExcludeArgs
-    } | fzf --header "Move to Directory" --no-sort
-
+    $selected = pick-dir.ps1 $Path
     if ($selected) { Set-Location $selected }
 }
 
@@ -411,13 +365,7 @@ function fcdg {
     param(
         [Parameter(Position=0)][string]$Path
     )
-    $roots = Resolve-PathArg $mydirs $Path
-
-    $repos = fd "^\.git$" $roots --hidden --type d |
-         ForEach-Object { Split-Path $_ -Parent } |
-         Sort-Object
-    $selected = $repos |
-        fzf --header "Move to Git Repository" --no-sort
+    $selected = pick-dir.ps1 -Git $Path
     if ($selected) { Set-Location $selected }
 }
 
