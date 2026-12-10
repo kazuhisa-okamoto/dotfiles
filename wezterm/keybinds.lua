@@ -12,8 +12,8 @@ local key_table_labels = {
   activate_pane = { text = "PANE", color = "#9ece6a" },
 }
 
--- 右端の workspace 名の札の色 (Tokyo Night の green1。#9ece6a は完了・知らせの札で使っているので避ける)
-local WORKSPACE_BG = "#73daca"
+-- 右端の workspace 名の札の色 (緑。Claude Code の完了の札は黄緑 #c3e66a にして見分ける)
+local WORKSPACE_BG = "#66d98a"
 local WORKSPACE_FG = "#1a1b26"
 -- キー操作の結果の知らせ (notice.lua) の札の色
 local NOTICE_INFO_BG = "#9ece6a"
