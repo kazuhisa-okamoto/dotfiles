@@ -6,6 +6,7 @@
 addtabs2fav
 closebutton
 darkmode
+fastcopy
 favoritesnewtab
 foldersettings
 split

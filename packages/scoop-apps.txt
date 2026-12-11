@@ -23,6 +23,7 @@ main/tree-sitter
 main/yazi
 main/zenhan
 main/zoxide
+extras/fastcopy
 extras/lazygit
 extras/tablacus-explorer
 extras/wezterm

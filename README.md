@@ -122,6 +122,16 @@ Besides the lists, `bootstrap.ps1` adds a `te64` shim for Tablacus Explorer (its
 
 Menus and favorites (`menus.xml`), the window layout and the history are not included, because they hold personal folder paths.
 
+Copy and move go through FastCopy (the `fastcopy` add-on, with FastCopy from scoop), which is faster than the Windows copy for large files and for network folders. It handles left-button drag and drop and paste; right-button drag and drop stays with the `multiprocess` add-on, which is why `fastcopy` comes before it in `addons.xml` (the first add-on to take an operation handles it). Settings:
+
+- When a name being copied or moved already exists in the destination (always so for a paste into the same folder), the operation is left to Windows, which asks before overwriting and makes `- Copy` files; FastCopy itself never asks. Otherwise copy runs `/cmd=diff`.
+- Move uses FastCopy only between different drives; within one drive Windows renames, which is instant.
+- Delete is left to Windows, so it still goes to the Recycle Bin (FastCopy deletes permanently).
+- FastCopy starts at once from the tray, without showing its window or a notification at the end (`/balloon=FALSE`), and closes when done (`CopyStart`, `MoveStart`, `/auto_close`). When it exits, the views showing the destination and source folders are refreshed.
+- `Path` assumes scoop's default folder (`%USERPROFILE%\scoop`).
+
+`tablacus/addons/fastcopy/sync.js` replaces the add-on's own `sync.js`, and `bootstrap.ps1` puts it back after every Tablacus update. The add-on as published hands the files to FastCopy's window with `WM_DROPFILES` and an Enter key; that failed when the window was not up yet, and FastCopy showed a confirmation dialog instead of running when Ctrl was still down from Ctrl+V (its "Execute with the Ctrl key to show confirm dialog" option). The fixed version passes the files on FastCopy's command line (in a `/srcfile_w` list file when they do not fit) and starts FastCopy once Ctrl is released.
+
 To refresh the files from the current PC:
 
 ```powershell

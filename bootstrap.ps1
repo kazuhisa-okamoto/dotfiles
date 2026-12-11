@@ -14,6 +14,8 @@
     - Adds the te64 shim for Tablacus Explorer and installs the add-ons in
       packages\tablacus-addons.txt that are missing (scoop drops them on
       every update of the app, so run this again after updating it).
+    - Puts the add-on files in tablacus\addons\ (fixed versions of add-ons)
+      over the installed add-ons.
     - Points Claude Code at scoop's Git Bash.
     - Points yazi at the file command of scoop's Git (YAZI_FILE_ONE), since
       scoop's own file does not accept the options yazi uses.
@@ -221,6 +223,41 @@ function Install-TablacusAddons {
     }
     finally {
         Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
+    }
+}
+
+function Copy-TablacusAddonFiles {
+    # Files under tablacus\addons\<id>\ replace those of the installed add-on
+    # (for fixes to add-ons from the add-on site). scoop drops the addons
+    # folder on every update of the app, so they are put back each run.
+    $scoopdir = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE "scoop" }
+    $addonsdir = Join-Path $scoopdir "apps\tablacus-explorer\current\addons"
+    $sourcedir = Join-Path $reporoot "tablacus\addons"
+    if (-not (Test-Path $sourcedir)) {
+        return
+    }
+
+    # git may change line endings, so they are ignored when comparing.
+    $read = {
+        param($path)
+        if (Test-Path -LiteralPath $path) { [IO.File]::ReadAllText($path).Replace("`r`n", "`n") }
+    }
+
+    foreach ($file in Get-ChildItem -Path $sourcedir -File -Recurse) {
+        $relative = $file.FullName.Substring($sourcedir.Length + 1)
+        $id = $relative.Split('\')[0]
+        if (-not $dryrun -and -not (Test-Path (Join-Path $addonsdir "$id\config.xml"))) {
+            Write-Warning "Tablacus add-on not installed; skipping its files: $id"
+            continue
+        }
+        $target = Join-Path $addonsdir $relative
+        if ((& $read $file.FullName) -ceq (& $read $target)) {
+            continue
+        }
+        Write-Host "copy tablacus add-on file: $relative"
+        if (-not $dryrun) {
+            Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+        }
     }
 }
 
@@ -453,6 +490,7 @@ foreach ($app in $apps) {
 
 Add-Te64Shim
 Install-TablacusAddons (Read-ListFile "packages\tablacus-addons.txt")
+Copy-TablacusAddonFiles
 Copy-TablacusSettings @("addons.xml", "window.xml", "key.xml")
 Set-ClaudeGitBashPath
 Set-YaziFileOne
