@@ -124,9 +124,8 @@ return {
         end),
       }),
     },
-    -- すべての workspace を今すぐ保存 (起動時に復元される。普段は自動保存)
-    { key = "S", mods = "LEADER|SHIFT", action = require("workspace_session").save_action() },
-    -- すべての workspace を保存して WezTerm を終了 (window を閉じるとその workspace だけが閉じる)
+    -- すべての workspace を保存して WezTerm を終了 (window を閉じるとその workspace だけが閉じる)。
+    -- ブックマークは変えない
     { key = "q", mods = "LEADER", action = require("workspace_session").quit_action() },
     -- workspace のブックマーク (workspace_session.lua)。中身が変わるのは B と W のときだけ
     -- 一覧から開く / 今の workspace を登録 / 登録してから閉じる (メモリを空ける)
@@ -230,7 +229,7 @@ return {
   -- キーテーブル
   -- https://wezfurlong.org/wezterm/config/key-tables.html
   key_tables = {
-    -- Paneサイズ調整 leader + s
+    -- Paneサイズ調整 leader + p
     resize_pane = {
       { key = "h", action = act.AdjustPaneSize({ "Left", 2 }) },
       { key = "l", action = act.AdjustPaneSize({ "Right", 2 }) },

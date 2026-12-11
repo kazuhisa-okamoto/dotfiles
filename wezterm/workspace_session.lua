@@ -2,7 +2,7 @@
 --
 -- 保存するもの: すべての workspace の window / tab / pane の配置と各 pane の cwd、
 --              アクティブな workspace / tab / pane、pane で動いている nvim / claude
--- 保存するとき: 自動 (autosave_interval_seconds ごと。変化がなければ書かない) と leader + S
+-- 保存するとき: 自動 (autosave_interval_seconds ごと。変化がなければ書かない) と leader + q (終了)
 -- 復元するとき: WezTerm の起動時 (gui-startup)
 --
 -- ブックマーク: workspace を名前で bookmarks.json に登録しておき、閉じたあとでも一覧から開き直せる。
@@ -10,7 +10,7 @@
 --   leader + b: 一覧から開く (開いていればそこへ切り替える) / 一覧から削除
 --   leader + W: 今の workspace を登録してから閉じる (メモリを空ける)
 --   ブックマークの中身が変わるのは leader + B と leader + W のときだけ
---   (自動保存・leader + S・leader + q は state.json だけを書く)
+--   (自動保存・leader + q は state.json だけを書く)
 -- leader + X: 今の workspace をブックマークに触らずに閉じる
 --
 -- nvim と claude は、自分がどの pane で動いているかを環境変数 WEZTERM_PANE から知り、
@@ -308,22 +308,6 @@ function M.save(force)
   end
   wezterm.GLOBAL.workspace_session_last_json = json
   return true
-end
-
-function M.save_action()
-  return wezterm.action_callback(function(window, pane)
-    if is_secondary() then
-      notice.error(window, "ほかの WezTerm が動いているあいだに起動したので、この WezTerm では保存しません")
-      return
-    end
-    if M.save(true) then
-      -- 手動で保存したら、それ以降は自動保存も有効にする
-      wezterm.GLOBAL.workspace_session_autosave = true
-      notice.info(window, "workspace を保存しました")
-    else
-      notice.error(window, "workspace を保存できませんでした (Debug Overlay を参照)")
-    end
-  end)
 end
 
 -- すべての workspace を保存してから WezTerm を終了する。
