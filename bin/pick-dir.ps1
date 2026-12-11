@@ -6,7 +6,9 @@
     Lists the folders under the given path, or under $mydirs when no path is
     given, and lets you choose one with fzf. With -Git, lists only folders
     that contain ".git" (repository roots), under $myrepos when no path is
-    given. Prints nothing when nothing is chosen. $mydirs and $myrepos come
+    given. Worktrees made by `git worktree add` are included: their ".git" is
+    a file naming a folder under ".git\worktrees". Submodules, whose ".git" is
+    also a file, are left out. Prints nothing when nothing is chosen. $mydirs and $myrepos come
     from powershell\user_path.ps1 through powershell\mydirs.ps1, which also
     says what they fall back to.
 
@@ -52,7 +54,18 @@ else {
 
 # 候補の一覧. fd の出力をパイプで直接 fzf に渡す (fd が走っている途中から fzf を動かせる)
 $candidates = if ($Git) {
-    { fd "^\.git$" $roots --hidden --type d | ForEach-Object { Split-Path $_ -Parent } | Sort-Object }
+    # .git がフォルダならリポジトリ. ファイルなら worktree かサブモジュールで,
+    # 中身 "gitdir: ..." が .git\worktrees を指すもの (worktree) だけを残す
+    # (プロファイルの Get-GitRepoRoot と同じ)
+    {
+        fd "^\.git$" $roots --hidden --type d --type f |
+            Where-Object {
+                (Test-Path -LiteralPath $_ -PathType Container) -or
+                ((Get-Content -LiteralPath $_ -TotalCount 1) -match '^gitdir: .*[\\/]worktrees[\\/]')
+            } |
+            ForEach-Object { Split-Path $_ -Parent } |
+            Sort-Object
+    }
 }
 else {
     # 除外するフォルダはプロファイルの $fdExclude と同じ

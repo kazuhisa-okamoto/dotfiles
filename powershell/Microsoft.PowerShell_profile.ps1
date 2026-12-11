@@ -448,14 +448,25 @@ function fvimemo {
     if ($selected) { nvim $selected }
 }
 
+# $roots の下の git リポジトリのルートを出す. git worktree add で作った worktree も含める.
+# .git がフォルダならリポジトリ. ファイルなら worktree かサブモジュールで,
+# 中身 "gitdir: ..." が .git\worktrees を指すもの (worktree) だけを残す (bin\pick-dir.ps1 -Git と同じ)
+function Get-GitRepoRoot($roots) {
+    fd "^\.git$" $roots --hidden --type d --type f |
+        Where-Object {
+            (Test-Path -LiteralPath $_ -PathType Container) -or
+            ((Get-Content -LiteralPath $_ -TotalCount 1) -match '^gitdir: .*[\\/]worktrees[\\/]')
+        } |
+        ForEach-Object { Split-Path $_ -Parent }
+}
+
 # リポジトリをVS Codeで開く
 function fcodeg {
     param(
         [Parameter(Position=0)][string]$Path
     )
     $roots = Resolve-PathArg $mydirs $Path
-    $repos = fd "^\.git$" $roots --hidden --type d |
-        ForEach-Object { Split-Path $_ -Parent }
+    $repos = Get-GitRepoRoot $roots
     $repos |
         fzf --header "Open Repository (VS Code)" --no-sort |
         ForEach-Object { code $_ }
@@ -467,8 +478,7 @@ function fvig {
         [Parameter(Position=0)][string]$Path
     )
     $roots = Resolve-PathArg $mydirs $Path
-    $repos = fd "^\.git$" $roots --hidden --type d |
-        ForEach-Object { Split-Path $_ -Parent }
+    $repos = Get-GitRepoRoot $roots
     $repos |
         fzf --header "Open Repository (Neovim)" --no-sort |
         ForEach-Object { nvim $_ }
