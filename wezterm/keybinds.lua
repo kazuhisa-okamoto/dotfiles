@@ -12,9 +12,9 @@ local key_table_labels = {
   activate_pane = { text = "PANE", color = "#9ece6a" },
 }
 
--- 右端の workspace 名の札の色 (緑。Claude Code の完了の札は黄緑 #c3e66a にして見分ける)
-local WORKSPACE_BG = "#66d98a"
-local WORKSPACE_FG = "#1a1b26"
+-- 右端の workspace 名の札の色 (濃い緑に白い文字。Claude Code の完了の札は明るい黄緑 #ade36d にして見分ける)
+local WORKSPACE_BG = "#2f7a4a"
+local WORKSPACE_FG = "#ffffff"
 -- キー操作の結果の知らせ (notice.lua) の札の色
 local NOTICE_INFO_BG = "#9ece6a"
 local NOTICE_ERROR_BG = "#f7768e"

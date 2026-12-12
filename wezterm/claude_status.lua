@@ -22,7 +22,7 @@ local states = {
   waiting = { icon = "?", glyph = nf.md_bell_ring, label = "確認待ち", color = "#e0af68" },
   error = { icon = "✗", glyph = nf.md_alert_circle, label = "エラー", color = "#f7768e" },
   -- 完了してから、まだその pane を見ていない
-  done = { icon = "✓", glyph = nf.md_check_circle, label = "完了", color = "#c3e66a" },
+  done = { icon = "✓", glyph = nf.md_check_circle, label = "完了", color = "#ade36d" },
   running = { icon = "●", glyph = nf.md_loading, label = "実行中", color = "#7aa2f7" },
   idle = { icon = "·", glyph = nf.md_sleep, label = "待機", color = "#565f89" },
 }
